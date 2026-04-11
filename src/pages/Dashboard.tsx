@@ -2,6 +2,7 @@ import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { NetworkMap } from "@/components/shared/NetworkMap";
 import { MitreHeatMap } from "@/components/shared/MitreHeatMap";
+import { AttackPathGraph } from "@/components/shared/AttackPathGraph";
 import { mockAgents, mockTargets, mockFindings, mockTimeline } from "@/lib/mock-data";
 import { Bot, Target, AlertTriangle, Shield, TrendingUp, Clock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from "recharts";
@@ -151,6 +152,11 @@ export default function Dashboard() {
         <NetworkMap />
       </CyberCard>
 
+      {/* Attack Path Graph */}
+      <CyberCard>
+        <h2 className="text-sm font-display text-accent mb-4 tracking-wider">ATTACK PATH GRAPH</h2>
+        <AttackPathGraph />
+      </CyberCard>
       {/* MITRE ATT&CK Heat Map */}
       <CyberCard>
         <h2 className="text-sm font-display text-accent mb-4 tracking-wider">MITRE ATT&CK COVERAGE</h2>
