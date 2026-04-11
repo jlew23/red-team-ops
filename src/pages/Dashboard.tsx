@@ -1,5 +1,6 @@
 import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { NetworkMap } from "@/components/shared/NetworkMap";
 import { mockAgents, mockTargets, mockFindings, mockTimeline } from "@/lib/mock-data";
 import { Bot, Target, AlertTriangle, Shield, TrendingUp, Clock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from "recharts";
@@ -142,6 +143,12 @@ export default function Dashboard() {
           </div>
         </CyberCard>
       </div>
+
+      {/* Network Topology */}
+      <CyberCard>
+        <h2 className="text-sm font-display text-accent mb-4 tracking-wider">NETWORK TOPOLOGY</h2>
+        <NetworkMap />
+      </CyberCard>
 
       {/* Activity Timeline */}
       <CyberCard>
