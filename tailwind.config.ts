@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        mono: ["JetBrains Mono", "monospace"],
-        display: ["Orbitron", "sans-serif"],
+        mono: ["Inter", "system-ui", "sans-serif"],
+        display: ["Playfair Display", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -85,15 +85,7 @@ export default {
         },
         "pulse-glow": {
           "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.5" },
-        },
-        "flicker": {
-          "0%, 100%": { opacity: "1" },
-          "92%": { opacity: "1" },
-          "93%": { opacity: "0.3" },
-          "94%": { opacity: "1" },
-          "96%": { opacity: "0.8" },
-          "97%": { opacity: "1" },
+          "50%": { opacity: "0.6" },
         },
         "slide-up": {
           from: { transform: "translateY(10px)", opacity: "0" },
@@ -104,7 +96,7 @@ export default {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
-        "flicker": "flicker 4s ease-in-out infinite",
+        
         "slide-up": "slide-up 0.3s ease-out",
       },
     },
