@@ -10,7 +10,8 @@ import {
   MarkerType,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { mockTargets, mockAgents, type Target, type Agent } from "@/lib/mock-data";
+import type { Target, Agent } from "@/lib/mock-data";
+import { useAgentsQuery, useTargetsQuery } from "@/hooks/use-engagement-api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
@@ -33,11 +34,13 @@ function getRiskColor(risk: number) {
 }
 
 export function NetworkMap() {
+  const { data: targets = [], isPending, error } = useTargetsQuery();
+  const { data: agents = [] } = useAgentsQuery();
   const [selectedTarget, setSelectedTarget] = useState<Target | null>(null);
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
 
   const { nodes, edges } = useMemo(() => {
-    const inScope = mockTargets.filter((t) => t.status === "in-scope");
+    const inScope = targets.filter((t) => t.status === "in-scope");
 
     const centerNode: Node = {
       id: "command",
@@ -82,7 +85,7 @@ export function NetworkMap() {
 
     inScope.forEach((t) => {
       t.assignedAgents.forEach((aId) => {
-        const agent = mockAgents.find((a) => a.id === aId);
+        const agent = agents.find((a) => a.id === aId);
         if (!agent) return;
         const nodeId = `${t.id}-${aId}`;
         agentNodes.push({
@@ -125,10 +128,10 @@ export function NetworkMap() {
       nodes: [centerNode, ...targetNodes, ...agentNodes],
       edges: [...c2Edges, ...agentEdges],
     };
-  }, []);
+  }, [targets, agents]);
 
   const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
-    const target = mockTargets.find((t) => t.id === node.id);
+    const target = targets.find((t) => t.id === node.id);
     if (target) {
       setSelectedTarget(target);
       setSelectedAgent(null);
@@ -137,17 +140,33 @@ export function NetworkMap() {
     // Check agent nodes (format: targetId-agentId)
     const parts = node.id.split("-");
     if (parts.length === 2) {
-      const agent = mockAgents.find((a) => a.id === parts[1]);
+      const agent = agents.find((a) => a.id === parts[1]);
       if (agent) {
         setSelectedAgent(agent);
         setSelectedTarget(null);
       }
     }
-  }, []);
+  }, [targets, agents]);
 
   const assignedAgents = selectedTarget
-    ? mockAgents.filter((a) => selectedTarget.assignedAgents.includes(a.id))
+    ? agents.filter((a) => selectedTarget.assignedAgents.includes(a.id))
     : [];
+
+  if (isPending) {
+    return (
+      <div className="h-[350px] w-full rounded-lg border border-border flex items-center justify-center">
+        <p className="text-xs text-muted-foreground font-mono">Loading topology…</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="h-[350px] w-full rounded-lg border border-border flex items-center justify-center">
+        <p className="text-xs text-primary">{(error as Error).message}</p>
+      </div>
+    );
+  }
 
   return (
     <>

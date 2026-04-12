@@ -1,14 +1,41 @@
 import { useState } from "react";
 import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { mockFindings } from "@/lib/mock-data";
+import { useFindingsQuery } from "@/hooks/use-engagement-api";
 import { Button } from "@/components/ui/button";
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Findings() {
+  const { data: findings = [], isPending, error } = useFindingsQuery();
   const [selected, setSelected] = useState<string | null>(null);
-  const finding = mockFindings.find((f) => f.id === selected);
+  const finding = findings.find((f) => f.id === selected);
+
+  if (isPending) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          FINDINGS & REPORTING
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading findings…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          FINDINGS & REPORTING
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(error as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -29,7 +56,7 @@ export default function Findings() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Findings list */}
         <div className="lg:col-span-1 space-y-2">
-          {mockFindings.map((f) => (
+          {findings.map((f) => (
             <button
               key={f.id}
               onClick={() => setSelected(f.id)}

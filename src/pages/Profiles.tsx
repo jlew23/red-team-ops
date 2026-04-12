@@ -1,12 +1,39 @@
 import { CyberCard } from "@/components/shared/CyberCard";
 import { RadarChart } from "@/components/shared/RadarChart";
-import { mockAgents } from "@/lib/mock-data";
-import { Trophy, Zap, Eye, Target } from "lucide-react";
+import { useAgentsQuery } from "@/hooks/use-engagement-api";
+import { Trophy } from "lucide-react";
 
 export default function Profiles() {
-  const sorted = [...mockAgents].sort(
+  const { data: agents = [], isPending, error } = useAgentsQuery();
+  const sorted = [...agents].sort(
     (a, b) => b.performance.successRate - a.performance.successRate
   );
+
+  if (isPending) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          AGENT PROFILES & LEADERBOARD
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading agents…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          AGENT PROFILES & LEADERBOARD
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(error as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -62,7 +89,7 @@ export default function Profiles() {
 
       {/* Profiles */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {mockAgents.map((agent) => (
+        {agents.map((agent) => (
           <CyberCard key={agent.id}>
             <div className="flex items-center gap-3 mb-4">
               <div className="h-14 w-14 rounded-full border-2 border-primary bg-primary/5 flex items-center justify-center text-2xl">

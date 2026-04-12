@@ -1,9 +1,8 @@
 import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { mockTargets, mockAgents } from "@/lib/mock-data";
+import { useAgentsQuery, useTargetsQuery } from "@/hooks/use-engagement-api";
 import { Badge } from "@/components/ui/badge";
 
-const phaseOrder = ["recon", "enumeration", "exploitation", "post-exploitation", "complete"];
 const phaseColors: Record<string, string> = {
   recon: "text-neon-cyan",
   enumeration: "text-neon-amber",
@@ -13,6 +12,35 @@ const phaseColors: Record<string, string> = {
 };
 
 export default function Targets() {
+  const { data: targets = [], isPending, error } = useTargetsQuery();
+  const { data: agents = [] } = useAgentsQuery();
+
+  if (isPending) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          TARGET & SCOPE MANAGEMENT
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading targets…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          TARGET & SCOPE MANAGEMENT
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(error as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 animate-slide-up">
       <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
@@ -20,7 +48,7 @@ export default function Targets() {
       </h1>
 
       <div className="space-y-4">
-        {mockTargets.map((target) => (
+        {targets.map((target) => (
           <CyberCard key={target.id} glowColor={target.status === "in-scope" ? "cyan" : undefined}>
             <div className="flex flex-col md:flex-row md:items-center gap-4">
               <div className="flex-1 min-w-0">
@@ -73,7 +101,7 @@ export default function Targets() {
                 <p className="text-xs text-muted-foreground mb-1 font-display">AGENTS</p>
                 <div className="flex gap-1">
                   {target.assignedAgents.map((aid) => {
-                    const a = mockAgents.find((ag) => ag.id === aid);
+                    const a = agents.find((ag) => ag.id === aid);
                     return a ? (
                       <span key={aid} className="text-lg" title={a.codename}>{a.avatar}</span>
                     ) : null;
