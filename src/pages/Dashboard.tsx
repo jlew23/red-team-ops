@@ -1,15 +1,17 @@
+import { useMemo } from "react";
 import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { NetworkMap } from "@/components/shared/NetworkMap";
 import { MitreHeatMap } from "@/components/shared/MitreHeatMap";
 import { AttackPathGraph } from "@/components/shared/AttackPathGraph";
-import { mockAgents, mockTargets, mockFindings, mockTimeline } from "@/lib/mock-data";
-import { Bot, Target, AlertTriangle, Shield, TrendingUp, Clock } from "lucide-react";
+import {
+  useAgentsQuery,
+  useFindingsQuery,
+  useTargetsQuery,
+  useTimelineQuery,
+} from "@/hooks/use-engagement-api";
+import { Bot, Target, AlertTriangle, Shield, Clock } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from "recharts";
-
-const riskData = mockTargets
-  .filter((t) => t.status === "in-scope")
-  .map((t) => ({ name: t.hostname, risk: t.risk }));
 
 const severityTypeMap = {
   info: "text-neon-cyan",
@@ -19,13 +21,78 @@ const severityTypeMap = {
 };
 
 export default function Dashboard() {
-  const activeAgents = mockAgents.filter((a) => a.status !== "idle").length;
-  const totalFindings = mockFindings.length;
-  const criticalFindings = mockFindings.filter((f) => f.severity === "critical").length;
-  const avgRisk = Math.round(
-    mockTargets.filter((t) => t.status === "in-scope").reduce((a, t) => a + t.risk, 0) /
-      mockTargets.filter((t) => t.status === "in-scope").length
+  const agentsQ = useAgentsQuery();
+  const targetsQ = useTargetsQuery();
+  const findingsQ = useFindingsQuery();
+  const timelineQ = useTimelineQuery();
+
+  const agents = agentsQ.data ?? [];
+  const targets = targetsQ.data ?? [];
+  const findings = findingsQ.data ?? [];
+  const timeline = timelineQ.data ?? [];
+
+  const riskData = useMemo(
+    () =>
+      targets
+        .filter((t) => t.status === "in-scope")
+        .map((t) => ({ name: t.hostname, risk: t.risk })),
+    [targets]
   );
+
+  const inScope = useMemo(
+    () => targets.filter((t) => t.status === "in-scope"),
+    [targets]
+  );
+
+  const activeAgents = agents.filter((a) => a.status !== "idle").length;
+  const totalFindings = findings.length;
+  const criticalFindings = findings.filter((f) => f.severity === "critical").length;
+  const avgRisk =
+    inScope.length > 0
+      ? Math.round(inScope.reduce((a, t) => a + t.risk, 0) / inScope.length)
+      : 0;
+
+  const loading =
+    agentsQ.isPending || targetsQ.isPending || findingsQ.isPending || timelineQ.isPending;
+  const err =
+    agentsQ.error || targetsQ.error || findingsQ.error || timelineQ.error;
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          COMMAND CENTER
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">
+            Loading engagement data… Ensure the API is running (see README).
+          </p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (err) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          COMMAND CENTER
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary font-mono">
+            Could not load data from the API. Start the backend with{" "}
+            <code className="text-xs bg-muted px-1 rounded">
+              python -m uvicorn app.main:app --reload --port 8000
+            </code>{" "}
+            from the <code className="text-xs bg-muted px-1 rounded">backend</code> directory
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            {(err as Error).message}
+          </p>
+        </CyberCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -55,7 +122,7 @@ export default function Dashboard() {
             <Target className="h-8 w-8 text-primary" />
             <div>
               <p className="text-2xl font-display text-primary">
-                {mockTargets.filter((t) => t.status === "in-scope").length}
+                {inScope.length}
               </p>
               <p className="text-xs text-muted-foreground">TARGETS IN SCOPE</p>
             </div>
@@ -88,7 +155,7 @@ export default function Dashboard() {
         <CyberCard className="lg:col-span-1">
           <h2 className="text-sm font-display text-accent mb-4 tracking-wider">AGENT STATUS</h2>
           <div className="space-y-3">
-            {mockAgents.map((agent) => (
+            {agents.map((agent) => (
               <div key={agent.id} className="flex items-center justify-between p-2 rounded bg-muted/30">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">{agent.avatar}</span>
@@ -132,7 +199,7 @@ export default function Dashboard() {
         <CyberCard className="lg:col-span-1">
           <h2 className="text-sm font-display text-accent mb-4 tracking-wider">RECENT FINDINGS</h2>
           <div className="space-y-2">
-            {mockFindings.slice(0, 4).map((finding) => (
+            {findings.slice(0, 4).map((finding) => (
               <div key={finding.id} className="p-2 rounded bg-muted/30 border border-border">
                 <div className="flex items-center justify-between mb-1">
                   <StatusBadge status={finding.severity} />
@@ -166,7 +233,7 @@ export default function Dashboard() {
       <CyberCard>
         <h2 className="text-sm font-display text-accent mb-4 tracking-wider">ACTIVITY TIMELINE</h2>
         <div className="space-y-1 max-h-64 overflow-auto font-mono text-xs">
-          {mockTimeline.map((event) => (
+          {timeline.map((event) => (
             <div key={event.id} className="flex gap-3 py-1 border-b border-border/30">
               <span className="text-muted-foreground w-16 shrink-0">{event.timestamp}</span>
               <span className={`w-16 shrink-0 font-display ${severityTypeMap[event.type]}`}>

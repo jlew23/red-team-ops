@@ -64,6 +64,30 @@ export interface TimelineEvent {
   type: "info" | "success" | "warning" | "error";
 }
 
+/** Attack path graph edge metadata (from API ``/api/attack-steps``). */
+export interface AttackStep {
+  id: string;
+  from: string;
+  to: string;
+  technique: string;
+  finding?: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+}
+
+export interface CollabTask {
+  id: string;
+  title: string;
+  assignedTo: string;
+  status: "pending" | "in-progress" | "done";
+}
+
+export interface CollabNote {
+  id: string;
+  agent: string;
+  content: string;
+  timestamp: string;
+}
+
 export const mockAgents: Agent[] = [
   {
     id: "a1",

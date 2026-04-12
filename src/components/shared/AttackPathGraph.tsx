@@ -5,93 +5,18 @@ import {
   Controls,
   type Node,
   type Edge,
-  type NodeMouseHandler,
   Position,
   MarkerType,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { mockTargets, mockFindings, mockAgents } from "@/lib/mock-data";
+import type { AttackStep } from "@/lib/mock-data";
+import {
+  useAttackStepsQuery,
+  useFindingsQuery,
+  useTargetsQuery,
+} from "@/hooks/use-engagement-api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-
-interface AttackStep {
-  id: string;
-  from: string;
-  to: string;
-  technique: string;
-  finding?: string;
-  severity: "critical" | "high" | "medium" | "low" | "info";
-}
-
-// Simulated attack chains derived from findings and targets
-const attackSteps: AttackStep[] = [
-  {
-    id: "s1",
-    from: "attacker",
-    to: "t3",
-    technique: "T1595 – Active Scanning",
-    severity: "info",
-  },
-  {
-    id: "s2",
-    from: "t3",
-    to: "t3-shell",
-    technique: "T1190 – Shellshock RCE",
-    finding: "f3",
-    severity: "high",
-  },
-  {
-    id: "s3",
-    from: "attacker",
-    to: "t2",
-    technique: "T1595 – Active Scanning",
-    severity: "info",
-  },
-  {
-    id: "s4",
-    from: "t2",
-    to: "t2-shell",
-    technique: "T1059 – Samba Command Injection",
-    finding: "f2",
-    severity: "critical",
-  },
-  {
-    id: "s5",
-    from: "t2-shell",
-    to: "t2-root",
-    technique: "T1548 – SUID Binary Exploit",
-    severity: "high",
-  },
-  {
-    id: "s6",
-    from: "t2-root",
-    to: "t1",
-    technique: "T1021 – Lateral Movement via SMB",
-    severity: "medium",
-  },
-  {
-    id: "s7",
-    from: "attacker",
-    to: "t1",
-    technique: "T1595 – Active Scanning",
-    severity: "info",
-  },
-  {
-    id: "s8",
-    from: "t1",
-    to: "t1-system",
-    technique: "T1210 – EternalBlue RCE",
-    finding: "f1",
-    severity: "critical",
-  },
-  {
-    id: "s9",
-    from: "t2-shell",
-    to: "t4",
-    technique: "T1046 – Network Discovery",
-    severity: "info",
-  },
-];
 
 const sevColors: Record<string, string> = {
   critical: "hsl(0 72% 51%)",
@@ -113,13 +38,16 @@ const baseNodeStyle = {
 };
 
 export function AttackPathGraph() {
+  const { data: targets = [], isPending: targetsPending, error: targetsErr } = useTargetsQuery();
+  const { data: attackSteps = [], isPending: stepsPending, error: stepsErr } =
+    useAttackStepsQuery();
+  const { data: findings = [] } = useFindingsQuery();
   const [selectedStep, setSelectedStep] = useState<AttackStep | null>(null);
 
   const { nodes, edges } = useMemo(() => {
     const n: Node[] = [];
     const e: Edge[] = [];
 
-    // Attacker origin node
     n.push({
       id: "attacker",
       position: { x: 0, y: 140 },
@@ -135,8 +63,7 @@ export function AttackPathGraph() {
       sourcePosition: Position.Right,
     });
 
-    // Target nodes (column 1)
-    const inScope = mockTargets.filter((t) => t.status === "in-scope");
+    const inScope = targets.filter((t) => t.status === "in-scope");
     inScope.forEach((t, i) => {
       n.push({
         id: t.id,
@@ -155,7 +82,6 @@ export function AttackPathGraph() {
       });
     });
 
-    // Shell/access nodes (column 2)
     const accessNodes: Record<string, { label: string; y: number; color: string }> = {
       "t3-shell": { label: "USER SHELL\nshocker.htb", y: 0, color: "hsl(38 90% 50%)" },
       "t2-shell": { label: "USER SHELL\nlame.htb", y: 110, color: "hsl(38 90% 50%)" },
@@ -183,7 +109,6 @@ export function AttackPathGraph() {
       });
     });
 
-    // Edges from attack steps
     attackSteps.forEach((step) => {
       e.push({
         id: step.id,
@@ -207,7 +132,7 @@ export function AttackPathGraph() {
     });
 
     return { nodes: n, edges: e };
-  }, []);
+  }, [attackSteps, targets]);
 
   const onEdgeClick = useCallback((_event: React.MouseEvent, edge: Edge) => {
     const step = (edge.data as { step: AttackStep })?.step;
@@ -215,8 +140,27 @@ export function AttackPathGraph() {
   }, []);
 
   const finding = selectedStep?.finding
-    ? mockFindings.find((f) => f.id === selectedStep.finding)
+    ? findings.find((f) => f.id === selectedStep.finding)
     : null;
+
+  const loading = targetsPending || stepsPending;
+  const err = targetsErr || stepsErr;
+
+  if (loading) {
+    return (
+      <div className="h-[420px] w-full rounded-lg border border-border flex items-center justify-center">
+        <p className="text-xs text-muted-foreground font-mono">Loading attack path…</p>
+      </div>
+    );
+  }
+
+  if (err) {
+    return (
+      <div className="h-[420px] w-full rounded-lg border border-border flex items-center justify-center">
+        <p className="text-xs text-primary">{(err as Error).message}</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -242,7 +186,6 @@ export function AttackPathGraph() {
         </ReactFlow>
       </div>
 
-      {/* Attack Step Detail */}
       <Dialog open={!!selectedStep} onOpenChange={() => setSelectedStep(null)}>
         <DialogContent className="bg-card border-border max-w-md">
           {selectedStep && (
@@ -286,7 +229,6 @@ export function AttackPathGraph() {
         </DialogContent>
       </Dialog>
 
-      {/* Legend */}
       <div className="flex items-center gap-4 mt-3 flex-wrap">
         <span className="text-[10px] text-muted-foreground font-display tracking-wider">EDGE SEVERITY:</span>
         {Object.entries(sevColors).map(([sev, color]) => (

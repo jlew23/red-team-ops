@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { mockFindings } from "@/lib/mock-data";
+import { useFindingsQuery } from "@/hooks/use-engagement-api";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // MITRE ATT&CK tactics and techniques relevant to pentesting
@@ -75,9 +75,11 @@ const severityWeight: Record<string, number> = {
 };
 
 export function MitreHeatMap() {
+  const { data: findings = [], isPending, error } = useFindingsQuery();
+
   const techniqueHits = useMemo(() => {
     const hits: Record<string, { count: number; maxSeverity: string; findings: string[] }> = {};
-    mockFindings.forEach((f) => {
+    findings.forEach((f) => {
       const tid = extractTechniqueId(f.mitre);
       if (!tid) return;
       if (!hits[tid]) hits[tid] = { count: 0, maxSeverity: "info", findings: [] };
@@ -88,7 +90,19 @@ export function MitreHeatMap() {
       }
     });
     return hits;
-  }, []);
+  }, [findings]);
+
+  if (isPending) {
+    return (
+      <p className="text-xs text-muted-foreground font-mono py-8 text-center">Loading MITRE data…</p>
+    );
+  }
+
+  if (error) {
+    return (
+      <p className="text-xs text-primary py-8 text-center">{(error as Error).message}</p>
+    );
+  }
 
   function getCellColor(techId: string) {
     const hit = techniqueHits[techId];

@@ -1,6 +1,6 @@
 import { CyberCard } from "@/components/shared/CyberCard";
 import { RadarChart } from "@/components/shared/RadarChart";
-import { mockAgents } from "@/lib/mock-data";
+import { useAgentsQuery } from "@/hooks/use-engagement-api";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
 const roleColors: Record<string, string> = {
@@ -12,6 +12,34 @@ const roleColors: Record<string, string> = {
 };
 
 export default function SkillsMatrix() {
+  const { data: agents = [], isPending, error } = useAgentsQuery();
+
+  if (isPending) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          SKILLS MATRIX
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading agents…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          SKILLS MATRIX
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(error as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 animate-slide-up">
       <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
@@ -19,7 +47,7 @@ export default function SkillsMatrix() {
       </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {mockAgents.map((agent) => (
+        {agents.map((agent) => (
           <CyberCard key={agent.id}>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">

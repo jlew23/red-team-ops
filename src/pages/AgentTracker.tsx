@@ -1,16 +1,65 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CyberCard } from "@/components/shared/CyberCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { mockAgents, mockTimeline } from "@/lib/mock-data";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
+import { useAgentsQuery, useTimelineQuery } from "@/hooks/use-engagement-api";
 export default function AgentTracker() {
-  const [selectedAgent, setSelectedAgent] = useState(mockAgents[0].id);
-  const agent = mockAgents.find((a) => a.id === selectedAgent)!;
+  const { data: agents = [], isPending: agentsLoading, error: agentsErr } = useAgentsQuery();
+  const { data: timeline = [], isPending: timelineLoading, error: timelineErr } =
+    useTimelineQuery();
+  const [selectedAgent, setSelectedAgent] = useState<string>("");
 
-  const agentEvents = mockTimeline.filter(
-    (e) => e.agent === agent.codename
-  );
+  useEffect(() => {
+    if (!agents.length) return;
+    setSelectedAgent((prev) => {
+      if (prev && agents.some((a) => a.id === prev)) return prev;
+      return agents[0].id;
+    });
+  }, [agents]);
+
+  const agent = agents.find((a) => a.id === selectedAgent);
+  const agentEvents = agent
+    ? timeline.filter((e) => e.agent === agent.codename)
+    : [];
+
+  if (agentsLoading || timelineLoading) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          AGENT TRACKER
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading tracker…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (agentsErr || timelineErr) {
+    const err = agentsErr || timelineErr;
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          AGENT TRACKER
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(err as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (!agent) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          AGENT TRACKER
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground">No agents available.</p>
+        </CyberCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -21,7 +70,7 @@ export default function AgentTracker() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Agent selector */}
         <div className="space-y-2">
-          {mockAgents.map((a) => (
+          {agents.map((a) => (
             <button
               key={a.id}
               onClick={() => setSelectedAgent(a.id)}

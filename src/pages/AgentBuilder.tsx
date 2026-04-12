@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiPost } from "@/lib/api";
+import type { Agent } from "@/lib/mock-data";
 import { CyberCard } from "@/components/shared/CyberCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +28,21 @@ const skillCategories = [
 const avatars = ["👻", "🐍", "🦅", "📝", "🕷️", "💀", "🤖", "🦊", "🐺", "🦇", "⚡", "🔥"];
 
 export default function AgentBuilder() {
+  const queryClient = useQueryClient();
+  const saveAgent = useMutation({
+    mutationFn: (body: Record<string, unknown>) =>
+      apiPost<Agent>("/api/agents", body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["agents"] });
+      toast.success("Agent saved", {
+        description: "The agent is available across the engagement views.",
+      });
+    },
+    onError: (e: Error) => {
+      toast.error("Save failed", { description: e.message });
+    },
+  });
+
   const [name, setName] = useState("");
   const [codename, setCodename] = useState("");
   const [role, setRole] = useState<typeof roles[number]>("Recon");
@@ -48,9 +66,32 @@ export default function AgentBuilder() {
   };
 
   const handleSave = () => {
-    toast.success("Agent template saved", {
-      description: `${codename || "UNNAMED"} has been saved to your agent library.`,
-    });
+    const body = {
+      name: name.trim() || "Unnamed Agent",
+      codename: (codename.trim() || "UNKNOWN").toUpperCase(),
+      role,
+      avatar,
+      skills: {
+        reconnaissance: skills.reconnaissance ?? 0,
+        exploitation: skills.exploitation ?? 0,
+        privilegeEscalation: skills.privilegeEscalation ?? 0,
+        lateralMovement: skills.lateralMovement ?? 0,
+        persistence: skills.persistence ?? 0,
+        reporting: skills.reporting ?? 0,
+      },
+      tools: selectedTools,
+      behavior: {
+        style,
+        autonomy,
+        aggressiveness: aggressiveness[0],
+      },
+      systemPrompt,
+      constraints: constraints
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    };
+    saveAgent.mutate(body);
   };
 
   return (
@@ -63,8 +104,14 @@ export default function AgentBuilder() {
           <Button variant="outline" size="sm" className="text-xs border-border">
             <Upload className="h-3 w-3 mr-1" /> Load Template
           </Button>
-          <Button size="sm" className="text-xs" onClick={handleSave}>
-            <Save className="h-3 w-3 mr-1" /> Save Agent
+          <Button
+            size="sm"
+            className="text-xs"
+            onClick={handleSave}
+            disabled={saveAgent.isPending}
+          >
+            <Save className="h-3 w-3 mr-1" />{" "}
+            {saveAgent.isPending ? "Saving…" : "Save Agent"}
           </Button>
         </div>
       </div>

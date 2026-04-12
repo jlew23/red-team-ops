@@ -1,5 +1,5 @@
 import { CyberCard } from "@/components/shared/CyberCard";
-import { mockTargets } from "@/lib/mock-data";
+import { useTargetsQuery } from "@/hooks/use-engagement-api";
 
 const phases = ["recon", "enumeration", "exploitation", "post-exploitation", "complete"];
 const phaseLabels: Record<string, string> = {
@@ -25,7 +25,34 @@ const phaseText: Record<string, string> = {
 };
 
 export default function Pipeline() {
-  const inScope = mockTargets.filter((t) => t.status === "in-scope");
+  const { data: targets = [], isPending, error } = useTargetsQuery();
+  const inScope = targets.filter((t) => t.status === "in-scope");
+
+  if (isPending) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          ENGAGEMENT PIPELINE
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-muted-foreground font-mono">Loading pipeline…</p>
+        </CyberCard>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <h1 className="text-xl font-display text-primary text-glow-red tracking-wider">
+          ENGAGEMENT PIPELINE
+        </h1>
+        <CyberCard>
+          <p className="text-sm text-primary">{(error as Error).message}</p>
+        </CyberCard>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-slide-up">
